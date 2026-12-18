@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>醫院單位點班與庫存管理系統</title>
+  <style>
+    :root {
+      --primary: #0077b6;
+      --primary-dark: #005f92;
+      --bg: #f0f4f8;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background-color: var(--primary);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.4);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .alert-bar {
+      background: #fff;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .badge-alert {
+      background: var(--danger);
+      color: white;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: bold;
+      font-size: 0.8rem;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: white;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav-tab {
+      padding: 12px 4px;
+      text-align: center;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #f8fafc;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 16px auto;
+      padding: 0 12px;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+      background-color: #fff;
+      color: var(--text);
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; font-size: 0.85rem; padding: 6px 12px; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-danger  { background: var(--danger); color: white; padding: 4px 8px; font-size: 0.8rem; }
+
+    .btn-group-right {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background-color: #f8fafc;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .table-input {
+      width: 75px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tag-cat { background: #e2e8f0; color: #334155; }
+    .tag-ok { background: #dcfce7; color: #166534; }
+    .tag-warn { background: #fef3c7; color: #92400e; }
+    .tag-danger { background: #fee2e2; color: #991b1b; }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-tab {
+        font-size: 0.8rem;
+        padding: 10px 2px;
+      }
+      .btn-group-right .btn {
+        width: 100%;
+      }
+      .search-box {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🏥 醫院點班與庫存管理系統</h1>
+    <button class="btn-reset" onclick="resetDemoData()">重置範例資料</button>
+  </header>
+
+  <div class="alert-bar" id="alertBar">
+    <span class="badge-alert">系統提醒</span>
+    <span>⚠️ 低於安全庫存：<strong id="lowStockCount">0</strong> 項</span>
+    <span>🚨 已過期批號：<strong id="expiredCount">0</strong> 筆</span>
+    <span>⏳ 30天內即將過期：<strong id="expiringSoonCount">0</strong> 筆</span>
+  </div>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('shift', this)">📋<span>班別點班</span></button>
+    <button class="nav-tab" onclick="switchTab('inventory', this)">📦<span>庫存清單</span></button>
+    <button class="nav-tab" onclick="switchTab('transaction', this)">🔄<span>庫存異動</span></button>
+    <button class="nav-tab" onclick="switchTab('expiry', this)">⏳<span>效期管理</span></button>
+  </nav>
+
+  <div class="container">
+
+    <div id="tab-shift" class="tab-content active">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">交接點班作業</div>
+          <button class="btn btn-success" onclick="exportShiftCSV()">匯出點班表 (CSV)</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>點班日期</label>
+            <input type="date" id="shiftDate">
+          </div>
+          <div class="form-group">
+            <label>班別</label>
+            <select id="shiftType">
+              <option value="白班 (08-16)">☀️ 白班 (08-16)</option>
+              <option value="小夜班 (16-24)">🌆 小夜班 (16-24)</option>
+              <option value="大夜班 (00-08)">🌙 大夜班 (00-08)</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label>點班人員 (姓名/員編)</label>
+            <input type="text" id="shiftStaff" placeholder="例如：林護理師">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>位置</th>
+                <th>物品名稱 (規格)</th>
+                <th>系統庫存</th>
+                <th>實際清點</th>
+                <th>盤點差異</th>
+              </tr>
+            </thead>
+            <tbody id="shiftTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="btn-group-right">
+          <button class="btn btn-primary" onclick="saveShift(false)">💾 僅儲存點班紀錄</button>
+          <button class="btn btn-warning" onclick="saveShift(true)">🔄 儲存並依實盤更新庫存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">歷史點班紀錄</div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>班別</th>
+                <th>點班人員</th>
+                <th>異常項目數</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="shiftHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-inventory" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">新增庫存物品</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>物品名稱 *</label>
+            <input type="text" id="itemName" placeholder="例：無菌紗布">
+          </div>
+          <div class="form-group">
+            <label>分類</label>
+            <select id="itemCategory">
+              <option value="衛材耗材">衛材耗材</option>
+              <option value="急救車藥物">急救車藥物</option>
+              <option value="管制藥品">管制藥品</option>
+              <option value="醫療器械">醫療器械</option>
+              <option value="防護裝備">防護裝備</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>規格</label>
+            <input type="text" id="itemSpec" placeholder="例：4x4吋 / 10ml">
+          </div>
+          <div class="form-group">
+            <label>單位 *</label>
+            <input type="text" id="itemUnit" placeholder="例：包、支、盒">
+          </div>
+          <div class="form-group">
+            <label>目前數量 *</label>
+            <input type="number" id="itemQty" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>標準庫存量 (安全量) *</label>
+            <input type="number" id="itemSafeQty" value="10" min="0">
+          </div>
+          <div class="form-group full-width">
+            <label>儲存位置</label>
+            <input type="text" id="itemLocation" placeholder="例：急救車第一層">
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="addInventoryItem()">儲存物品</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">目前庫存總覽</div>
+          <input type="text" class="search-box" id="inventorySearch" placeholder="搜尋物品或位置..." oninput="renderInventory()">
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>位置</th>
+                <th>分類</th>
+                <th>物品名稱 / 規格</th>
+                <th>目前 / 標準</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-transaction" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">登記庫存異動</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>選擇物品 *</label>
+            <select id="txItemSelect"></select>
+          </div>
+          <div class="form-group">
+            <label>異動類型 *</label>
+            <select id="txType">
+              <option value="out">📤 領用 (扣減庫存)</option>
+              <option value="in">📥 補貨 (增加庫存)</option>
+              <option value="scrap">🗑️ 報廢 (扣減庫存)</option>
+              <option value="adjust">⚖️ 盤點調整 (直接設為此數量)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>數量 *</label>
+            <input type="number" id="txQty" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label>執行人員</label>
+            <input type="text" id="txStaff" placeholder="姓名/員編">
+          </div>
+          <div class="form-group full-width">
+            <label>備註 / 病歷號 / 原因</label>
+            <input type="text" id="txNote" placeholder="例：08A床病人使用、過期報廢、藥局領回補庫">
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="submitTransaction()">確認送出異動</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">異動歷史紀錄</div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>物品</th>
+                <th>類型</th>
+                <th>變動量</th>
+                <th>異動後庫存</th>
+                <th>人員 / 備註</th>
+              </tr>
+            </thead>
+            <tbody id="txHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-expiry" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">新增批號與效期追蹤</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>選擇物品 *</label>
+            <select id="expItemSelect"></select>
+          </div>
+          <div class="form-group">
+            <label>批號 (Lot No.) *</label>
+            <input type="text" id="expLot" placeholder="例：LOT2026A">
+          </div>
+          <div class="form-group">
+            <label>有效期限 *</label>
+            <input type="date" id="expDate">
+          </div>
+          <div class="form-group">
+            <label>該批號數量 *</label>
+            <input type="number" id="expQty" value="1" min="1">
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="addExpiryRecord()">新增效期紀錄</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">效期監控清單 (預設提醒 30 天內到期)</div>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>效期狀態</th>
+                <th>有效期限</th>
+                <th>物品名稱</th>
+                <th>批號</th>
+                <th>數量</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="expiryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const defaultData = {
+      inventory: [
+        { id: 1, location: '急救車第一層', category: '急救車藥物', name: 'Epinephrine 1mg/1ml', spec: '1mg/amp', unit: '支', qty: 8, safeQty: 10 },
+        { id: 2, location: '治療車A櫃', category: '衛材耗材', name: '無菌紗布', spec: '4x4吋 (2片/包)', unit: '包', qty: 25, safeQty: 15 },
+        { id: 3, location: '治療車B櫃', category: '衛材耗材', name: '20G 靜脈留置針', spec: '粉紅頭', unit: '支', qty: 30, safeQty: 20 },
+        { id: 4, location: '急救車第二層', category: '醫療器械', name: '喉頭鏡片 (Adult)', spec: 'Mac #3', unit: '支', qty: 2, safeQty: 2 }
+      ],
+      shiftHistory: [],
+      txHistory: [],
+      expiryList: [
+        { id: 101, itemName: '無菌紗布', lot: 'LOT202512', expDate: '2026-12-06', qty: 5 },
+        { id: 102, itemName: 'Epinephrine 1mg/1ml', lot: 'EP2026A', expDate: '2026-12-18', qty: 3 },
+        { id: 103, itemName: '20G 靜脈留置針', lot: 'IV9981', expDate: '2027-12-11', qty: 30 }
+      ]
+    };
+
+    let appData = JSON.parse(localStorage.getItem('hospitalInvData')) || JSON.parse(JSON.stringify(defaultData));
+
+    function saveData() {
+      localStorage.setItem('hospitalInvData', JSON.stringify(appData));
+      updateAlerts();
+    }
+
+    function resetDemoData() {
+      if (confirm('確定要重置所有資料恢復為預設範例嗎？')) {
+        appData = JSON.parse(JSON.stringify(defaultData));
+        saveData();
+        renderAll();
+      }
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      btn.classList.add('active');
+      renderAll();
+    }
+
+    function updateAlerts() {
+      const lowStock = appData.inventory.filter(i => i.qty < i.safeQty).length;
+      document.getElementById('lowStockCount').textContent = lowStock;
+
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      let expired = 0, soon = 0;
+
+      appData.expiryList.forEach(item => {
+        const exp = new Date(item.expDate);
+        const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) expired++;
+        else if (diffDays <= 30) soon++;
+      });
+
+      document.getElementById('expiredCount').textContent = expired;
+      document.getElementById('expiringSoonCount').textContent = soon;
+    }
+
+    function renderShift() {
+      if (!document.getElementById('shiftDate').value) {
+        document.getElementById('shiftDate').valueAsDate = new Date();
+      }
+      const tbody = document.getElementById('shiftTableBody');
+      tbody.innerHTML = appData.inventory.map(item => `
+        <tr>
+          <td>${item.location}</td>
+          <td><strong>${item.name}</strong> <span style="color:#64748b;font-size:0.85em">(${item.spec})</span></td>
+          <td>${item.qty} ${item.unit}</td>
+          <td><input type="number" class="table-input actual-qty" data-id="${item.id}" data-sys="${item.qty}" value="${item.qty}" min="0" oninput="calcDiff(this)"></td>
+          <td class="diff-cell" id="diff-${item.id}">0</td>
+        </tr>
+      `).join('');
+
+      const histBody = document.getElementById('shiftHistoryBody');
+      histBody.innerHTML = appData.shiftHistory.length ? appData.shiftHistory.map((h, idx) => `
+        <tr>
+          <td>${h.date}</td>
+          <td>${h.shift}</td>
+          <td>${h.staff}</td>
+          <td>${h.diffCount > 0 ? `<span class="tag tag-danger">${h.diffCount} 項異常</span>` : `<span class="tag tag-ok">正常</span>`}</td>
+          <td><button class="btn btn-danger" onclick="deleteShiftHistory(${idx})">刪除</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">尚無點班紀錄</td></tr>';
+    }
+
+    function calcDiff(input) {
+      const sys = parseInt(input.dataset.sys);
+      const act = parseInt(input.value) || 0;
+      const diff = act - sys;
+      const cell = document.getElementById('diff-' + input.dataset.id);
+      cell.textContent = diff > 0 ? `+${diff}` : diff;
+      cell.style.color = diff !== 0 ? 'var(--danger)' : 'inherit';
+      cell.style.fontWeight = diff !== 0 ? 'bold' : 'normal';
+    }
+
+    function saveShift(updateStock) {
+      const date = document.getElementById('shiftDate').value;
+      const shift = document.getElementById('shiftType').value;
+      const staff = document.getElementById('shiftStaff').value.trim() || '未填寫';
+      let diffCount = 0;
+
+      document.querySelectorAll('.actual-qty').forEach(input => {
+        const id = parseInt(input.dataset.id);
+        const sys = parseInt(input.dataset.sys);
+        const act = parseInt(input.value) || 0;
+        if (act !== sys) diffCount++;
+        if (updateStock) {
+          const item = appData.inventory.find(i => i.id === id);
+          if (item) item.qty = act;
+        }
+      });
+
+      appData.shiftHistory.unshift({ date, shift, staff, diffCount });
+      saveData();
+      renderAll();
+      alert(updateStock ? '點班紀錄已儲存，並同步更新系統庫存！' : '點班紀錄已儲存！');
+    }
+
+    function deleteShiftHistory(idx) {
+      appData.shiftHistory.splice(idx, 1);
+      saveData();
+      renderShift();
+    }
+
+    function exportShiftCSV() {
+      let csv = '\uFEFF位置,物品名稱,系統庫存,實際清點,盤點差異\n';
+      document.querySelectorAll('#shiftTableBody tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        const actual = tds[3].querySelector('input').value;
+        csv += `"${tds[0].innerText}","${tds[1].innerText}","${tds[2].innerText}","${actual}","${tds[4].innerText}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `點班表_${document.getElementById('shiftDate').value}.csv`;
+      link.click();
+    }
+
+    function renderInventory() {
+      const kw = document.getElementById('inventorySearch').value.toLowerCase();
+      const filtered = appData.inventory.filter(i => 
+        i.name.toLowerCase().includes(kw) || i.location.toLowerCase().includes(kw)
+      );
+
+      document.getElementById('inventoryTableBody').innerHTML = filtered.map(item => {
+        const isLow = item.qty < item.safeQty;
+        return `
+          <tr>
+            <td>${item.location}</td>
+            <td><span class="tag tag-cat">${item.category}</span></td>
+            <td><strong>${item.name}</strong><br><span style="color:#64748b;font-size:0.8rem">${item.spec}</span></td>
+            <td><strong>${item.qty}</strong> / ${item.safeQty} ${item.unit}</td>
+            <td>${isLow ? '<span class="tag tag-danger">低於安全量</span>' : '<span class="tag tag-ok">充足</span>'}</td>
+            <td><button class="btn btn-danger" onclick="deleteItem(${item.id})">刪除</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addInventoryItem() {
+      const name = document.getElementById('itemName').value.trim();
+      const unit = document.getElementById('itemUnit').value.trim();
+      if (!name || !unit) return alert('請填寫物品名稱與單位！');
+
+      appData.inventory.push({
+        id: Date.now(),
+        name,
+        category: document.getElementById('itemCategory').value,
+        spec: document.getElementById('itemSpec').value.trim(),
+        unit,
+        qty: parseInt(document.getElementById('itemQty').value) || 0,
+        safeQty: parseInt(document.getElementById('itemSafeQty').value) || 10,
+        location: document.getElementById('itemLocation').value.trim() || '未指定'
+      });
+
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemSpec').value = '';
+      document.getElementById('itemUnit').value = '';
+      saveData();
+      renderAll();
+      alert('物品已新增！');
+    }
+
+    function deleteItem(id) {
+      if (confirm('確定刪除此物品？')) {
+        appData.inventory = appData.inventory.filter(i => i.id !== id);
+        saveData();
+        renderAll();
+      }
+    }
+
+    function renderTransaction() {
+      const options = appData.inventory.map(i => `<option value="${i.id}">${i.name} (現有: ${i.qty}${i.unit})</option>`).join('');
+      document.getElementById('txItemSelect').innerHTML = options;
+
+      const typeMap = { out: '📤 領用', in: '📥 補貨', scrap: '🗑️ 報廢', adjust: '⚖️ 盤點調整' };
+      document.getElementById('txHistoryBody').innerHTML = appData.txHistory.length ? appData.txHistory.map(tx => `
+        <tr>
+          <td style="font-size:0.8rem">${tx.time}</td>
+          <td>${tx.itemName}</td>
+          <td>${typeMap[tx.type]}</td>
+          <td><strong>${tx.change}</strong></td>
+          <td>${tx.afterQty}</td>
+          <td>${tx.staff} ${tx.note ? `(${tx.note})` : ''}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">尚無異動紀錄</td></tr>';
+    }
+
+    function submitTransaction() {
+      const id = parseInt(document.getElementById('txItemSelect').value);
+      const type = document.getElementById('txType').value;
+      const qty = parseInt(document.getElementById('txQty').value) || 0;
+      const staff = document.getElementById('txStaff').value.trim() || '未填寫';
+      const note = document.getElementById('txNote').value.trim();
+
+      const item = appData.inventory.find(i => i.id === id);
+      if (!item || qty <= 0) return alert('請選擇物品並輸入正確數量');
+
+      let changeStr = '';
+      if (type === 'out' || type === 'scrap') {
+        item.qty = Math.max(0, item.qty - qty);
+        changeStr = `-${qty}`;
+      } else if (type === 'in') {
+        item.qty += qty;
+        changeStr = `+${qty}`;
+      } else if (type === 'adjust') {
+        changeStr = `設為 ${qty}`;
+        item.qty = qty;
+      }
+
+      const now = new Date().toLocaleString('zh-TW', { hour12: false });
+      appData.txHistory.unshift({ time: now, itemName: item.name, type, change: changeStr, afterQty: `${item.qty} ${item.unit}`, staff, note });
+      
+      document.getElementById('txNote').value = '';
+      saveData();
+      renderAll();
+      alert('庫存異動已登記！');
+    }
+
+    function renderExpiry() {
+      document.getElementById('expItemSelect').innerHTML = appData.inventory.map(i => `<option value="${i.name}">${i.name}</option>`).join('');
+      
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      appData.expiryList.sort((a, b) => new Date(a.expDate) - new Date(b.expDate));
+
+      document.getElementById('expiryTableBody').innerHTML = appData.expiryList.map(exp => {
+        const d = new Date(exp.expDate);
+        const diffDays = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+        let badge = '';
+        if (diffDays < 0) badge = `<span class="tag tag-danger">已過期 ${Math.abs(diffDays)} 天</span>`;
+        else if (diffDays <= 30) badge = `<span class="tag tag-warn">剩 ${diffDays} 天到期</span>`;
+        else badge = `<span class="tag tag-ok">正常 (${diffDays}天)</span>`;
+
+        return `
+          <tr>
+            <td>${badge}</td>
+            <td><strong>${exp.expDate}</strong></td>
+            <td>${exp.itemName}</td>
+            <td>${exp.lot}</td>
+            <td>${exp.qty}</td>
+            <td><button class="btn btn-danger" onclick="deleteExpiry(${exp.id})">移除</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addExpiryRecord() {
+      const itemName = document.getElementById('expItemSelect').value;
+      const lot = document.getElementById('expLot').value.trim();
+      const expDate = document.getElementById('expDate').value;
+      const qty = parseInt(document.getElementById('expQty').value) || 1;
+
+      if (!lot || !expDate) return alert('請填寫批號與有效期限！');
+
+      appData.expiryList.push({ id: Date.now(), itemName, lot, expDate, qty });
+      document.getElementById('expLot').value = '';
+      saveData();
+      renderAll();
+      alert('效期紀錄已新增！');
+    }
+
+    function deleteExpiry(id) {
+      appData.expiryList = appData.expiryList.filter(e => e.id !== id);
+      saveData();
+      renderAll();
+    }
+
+    function renderAll() {
+      updateAlerts();
+      renderShift();
+      renderInventory();
+      renderTransaction();
+      renderExpiry();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
