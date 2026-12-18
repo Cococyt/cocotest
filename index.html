@@ -275,6 +275,11 @@
         width: 100%;
       }
     }
+
+  @media (max-width: 768px) {
+  #tab-shift > div > div:nth-child(2) { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+  input[type="date"], select { -webkit-appearance: none; width: 100% !important; min-width: 0 !important; }
+  }
   </style>
 </head>
 <body>
